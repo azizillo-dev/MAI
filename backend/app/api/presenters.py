@@ -7,6 +7,7 @@ from app.core.security import utcnow
 from app.models import Group, GroupMember, ProfileEditGrant, Role, User
 from app.schemas.auth import MeOut, StudentInfo, TeacherInfo
 from app.schemas.groups import MemberOut, MembershipOut, TeacherBrief, TeacherGroupOut
+from app.services import telegram
 from app.services.groups import format_code, invite_url
 from app.services.storage import signed_url
 
@@ -56,6 +57,8 @@ async def me_out(db: AsyncSession, user: User) -> MeOut:
         avatar_url=avatar_url(user),
         student=student,
         teacher=teacher,
+        telegram_available=telegram.enabled(),
+        telegram_linked=user.telegram_chat_id is not None and user.telegram_notify,
         next_step=next_step,
     )
 
@@ -71,6 +74,7 @@ def teacher_group_out(group: Group, counts: dict[str, int]) -> TeacherGroupOut:
         join_code=format_code(group.join_code),
         join_password=group.join_password,
         invite_url=invite_url(group),
+        telegram_invite_url=telegram.invite_url(group.join_code, group.invite_token) if telegram.enabled() else None,
         members_active=counts.get("active", 0),
         members_pending=counts.get("pending", 0),
         created_at=group.created_at,

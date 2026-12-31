@@ -50,6 +50,8 @@ class Me {
     this.avatarUrl,
     this.student,
     this.teacher,
+    this.telegramAvailable = false,
+    this.telegramLinked = false,
     required this.nextStep,
     required this.raw,
   });
@@ -66,6 +68,10 @@ class Me {
   final String? avatarUrl;
   final StudentInfo? student;
   final TeacherInfo? teacher;
+
+  /// Serverda Telegram bot yoqilganmi va shu akkauntga ulanganmi
+  final bool telegramAvailable;
+  final bool telegramLinked;
 
   /// teacher_onboarding | home
   final String nextStep;
@@ -99,6 +105,8 @@ class Me {
         avatarUrl: j['avatar_url'] as String?,
         student: j['student'] == null ? null : StudentInfo.fromJson(j['student'] as Map<String, dynamic>),
         teacher: j['teacher'] == null ? null : TeacherInfo.fromJson(j['teacher'] as Map<String, dynamic>),
+        telegramAvailable: j['telegram_available'] as bool? ?? false,
+        telegramLinked: j['telegram_linked'] as bool? ?? false,
         nextStep: j['next_step'] as String? ?? 'home',
         raw: j,
       );

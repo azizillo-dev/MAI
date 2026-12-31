@@ -48,6 +48,12 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     email_from_name: str = "Mentor AI"
 
+    # Telegram bot (bildirishnomalar): @BotFather bergan token va bot nomi (@ belgisiz). Bo'sh bo'lsa — o'chiq
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""
+    # Topshirmagan o'quvchiga muddatdan shuncha soat oldin eslatiladi
+    telegram_reminder_hours: int = 3
+
     # Yangi o'qituvchi uchun bepul sinov muddati
     trial_days: int = 14
 

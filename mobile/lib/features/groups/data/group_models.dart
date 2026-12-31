@@ -9,6 +9,7 @@ class TeacherGroup {
     required this.joinCode,
     required this.joinPassword,
     required this.inviteUrl,
+    this.telegramInviteUrl,
     required this.membersActive,
     required this.membersPending,
   });
@@ -26,6 +27,9 @@ class TeacherGroup {
   final String joinCode;
   final String joinPassword;
   final String inviteUrl;
+
+  /// Ilovasiz qo'shilish: bot orqali (server botni yoqmagan bo'lsa null)
+  final String? telegramInviteUrl;
   final int membersActive;
   final int membersPending;
 
@@ -39,6 +43,7 @@ class TeacherGroup {
         joinCode: j['join_code'] as String,
         joinPassword: j['join_password'] as String,
         inviteUrl: j['invite_url'] as String,
+        telegramInviteUrl: j['telegram_invite_url'] as String?,
         membersActive: j['members_active'] as int,
         membersPending: j['members_pending'] as int,
       );

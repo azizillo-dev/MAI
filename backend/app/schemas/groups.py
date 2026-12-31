@@ -45,6 +45,7 @@ class TeacherGroupOut(Schema):
     join_code: str  # formatlangan: "K7M4-XQ9P"
     join_password: str  # "48291375"
     invite_url: str
+    telegram_invite_url: str | None = None
     members_active: int
     members_pending: int
     created_at: datetime

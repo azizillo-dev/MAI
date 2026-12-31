@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
@@ -99,6 +100,7 @@ class SettingsScreen extends ConsumerWidget {
           ]),
           const SizedBox(height: 22),
           const _Title('Bildirishnomalar'),
+          if (me.telegramAvailable) ...[const _TelegramCard(), const SizedBox(height: 10)],
           const _NotificationsCard(),
           const SizedBox(height: 22),
           const _Title("Maxfiylik va ma'lumotlar"),
@@ -511,6 +513,92 @@ class _ThemeOption extends StatelessWidget {
 }
 
 /// Bildirishnoma turlari (qurilmada saqlanadi; push ulangach serverga yuboriladi)
+/// Bildirishnomalarni Telegram bot orqali olish: ulash (botda START) va uzish
+class _TelegramCard extends ConsumerStatefulWidget {
+  const _TelegramCard();
+
+  @override
+  ConsumerState<_TelegramCard> createState() => _TelegramCardState();
+}
+
+class _TelegramCardState extends ConsumerState<_TelegramCard> {
+  late final AppLifecycleListener _lifecycle;
+  bool _busy = false;
+
+  /// Telegram'ga o'tildi: ilovaga qaytganda ulanganini serverdan tekshiramiz
+  bool _waiting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onResume() async {
+    if (!_waiting) return;
+    try {
+      final me = await ref.read(authControllerProvider.notifier).refreshMe();
+      if (!me.telegramLinked) return; // hali START bosilmagan — keyingi qaytishda yana tekshiramiz
+      _waiting = false;
+      if (mounted) showSnack(context, 'Telegram ulandi');
+    } on ApiException {
+      // Internet yo'q: keyingi qaytishda yana tekshiramiz
+    }
+  }
+
+  Future<void> _toggle(bool linked) async {
+    if (linked) {
+      final ok = await confirmDialog(
+        context,
+        title: 'Telegram\'ni uzish',
+        message: 'Bot endi bildirishnoma yubormaydi. Istalgan payt qayta ulashingiz mumkin.',
+        confirmLabel: 'Uzish',
+      );
+      if (!ok || !mounted) return;
+    }
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(authRepositoryProvider);
+      if (linked) {
+        await ref.read(authControllerProvider.notifier).updateMe(await repo.unlinkTelegram());
+      } else {
+        final uri = await repo.telegramLink();
+        _waiting = true;
+        if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
+          showSnack(context, "Telegram'ni ochib bo'lmadi", error: true);
+        }
+      }
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message, error: true);
+    } on PlatformException {
+      if (mounted) showSnack(context, "Telegram'ni ochib bo'lmadi", error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final linked = ref.watch(currentUserProvider)?.telegramLinked ?? false;
+    return _Group(children: [
+      _Tile(
+        icon: Icons.telegram,
+        color: Palette.info,
+        title: linked ? 'Telegram ulangan' : "Telegram'ni ulash",
+        subtitle: linked ? 'Xabarlar botga keladi. Uzish uchun bosing' : 'Vazifa, natija va muddat haqida xabar oling',
+        trailing: linked ? Icon(Icons.check_circle_rounded, color: context.colors.primary) : null,
+        onTap: _busy ? null : () => _toggle(linked),
+      ),
+    ]);
+  }
+}
+
 class _NotificationsCard extends ConsumerStatefulWidget {
   const _NotificationsCard();
 

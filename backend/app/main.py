@@ -8,11 +8,11 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import admin, assignments, auth, chat, extras, gamification, groups, me, teachers
+from app.api.routes import admin, assignments, auth, chat, extras, gamification, groups, me, teachers, telegram as telegram_routes
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.db.session import get_sessionmaker
-from app.services import jobs
+from app.services import jobs, telegram
 from app.services.assignments import resume_pending
 from app.services.jetons import seed_jetons
 from app.services.plans import seed_plans
@@ -28,11 +28,16 @@ async def lifespan(_: FastAPI):
     await resume_pending()
     # Har daqiqada: jarayon yiqilib qolgan (ijarasi tugagan) AI ishlarini qayta navbatga qo'yadi
     sweeper = jobs.start_periodic(get_settings().ai_sweep_seconds, resume_pending)
+    periodic = [sweeper]
+    if telegram.enabled():
+        jobs.spawn_light(telegram.setup_webhook)
+        periodic.append(jobs.start_periodic(300, telegram.send_due_reminders))
     yield
-    sweeper.cancel()
+    for task in periodic:
+        task.cancel()
 
 
-LEGAL_UPDATED = "2026-yil 4-dekabr"
+LEGAL_UPDATED = "2026-yil 31-dekabr"
 _LEGAL_TITLES = {"privacy": "Maxfiylik siyosati", "terms": "Foydalanish shartlari", "delete-account": "Akkauntni o‘chirish"}
 
 
@@ -52,6 +57,19 @@ def _legal_pages(support_email: str) -> dict[str, str]:
     return pages
 
 
+class MiniAppFiles(StaticFiles):
+    """Mini app fayllari: har safar yangiligi tekshiriladi (ETag), faqat Telegram ichida ko'rsatiladi."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' https: data: blob:; frame-ancestors 'self' https://web.telegram.org"
+        )
+        return response
+
+
 def _html_page(html: str):
     async def page() -> HTMLResponse:
         return HTMLResponse(html, headers={"Cache-Control": "public, max-age=600"})
@@ -69,7 +87,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
     )
     register_error_handlers(app)
-    for module in (auth, me, teachers, groups, gamification, extras, chat, admin):
+    for module in (auth, me, teachers, groups, gamification, extras, chat, telegram_routes, admin):
         app.include_router(module.router, prefix="/api/v1")
     # /api/v1/... va /media/... yo'llari routerning o'zida
     app.include_router(assignments.router)
@@ -88,6 +106,9 @@ def create_app() -> FastAPI:
     @app.get("/health", include_in_schema=False)
     async def health() -> dict:
         return {"ok": True}
+
+    # Telegram mini app (o'quvchi uchun)
+    app.mount("/tg", MiniAppFiles(directory=Path(__file__).parent / "miniapp", html=True), name="miniapp")
 
     # Oxirida: boshqa yo'llarga to'g'ri kelmagan so'rovlar sayt fayllariga tushadi
     if settings.site_dir:

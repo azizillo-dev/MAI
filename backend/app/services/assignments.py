@@ -38,7 +38,7 @@ from app.models import (
     SubmissionStatus,
     User,
 )
-from app.services import jobs, plans
+from app.services import jobs, plans, telegram
 from app.services.storage import check_pdf, check_size, get_storage, sniff_image
 
 log = logging.getLogger("assignments")
@@ -395,6 +395,8 @@ async def publish(db: AsyncSession, a: Assignment) -> Assignment:
     a.published_at = utcnow()
     await db.commit()
     await db.refresh(a)
+    if telegram.enabled():
+        jobs.spawn_light(telegram.notify_new_assignment, a.id)
     return a
 
 
@@ -594,6 +596,8 @@ async def grade_submission(submission_id: uuid.UUID) -> None:
             sub.status = SubmissionStatus.FAILED
             sub.note_teacher = f"AI tekshira olmadi: {error}. Iltimos, qo'lda baholang."
             await db.commit()
+            if telegram.enabled():
+                jobs.spawn_light(telegram.notify_submission, submission_id)
             return
 
         percent = float(max(0, min(100, result.score_percent)))
@@ -620,6 +624,8 @@ async def grade_submission(submission_id: uuid.UUID) -> None:
         await _log_run(db, "grade", usage, teacher_id=teacher_id, submission_id=sub.id)
         await _gamify(db, sub)
         await db.commit()
+    if telegram.enabled():
+        jobs.spawn_light(telegram.notify_submission, submission_id)
 
 
 async def teacher_review(db: AsyncSession, teacher: User, submission_id: uuid.UUID, score: float,
@@ -632,6 +638,7 @@ async def teacher_review(db: AsyncSession, teacher: User, submission_id: uuid.UU
     scale = float(sub.assignment.group.grading_scale)
     if not 0 <= score <= scale:
         raise AppError("SCORE_INVALID", f"Baho 0 dan {int(scale)} gacha bo'lishi kerak", 422)
+    first_review = sub.reviewed_at is None  # bahoni keyin tuzatish qayta xabar yubormaydi
     sub.teacher_score = score
     sub.teacher_comment = (comment or "").strip() or None
     sub.final_score = score
@@ -640,6 +647,8 @@ async def teacher_review(db: AsyncSession, teacher: User, submission_id: uuid.UU
     await _gamify(db, sub)
     await db.commit()
     await db.refresh(sub)
+    if first_review and telegram.enabled():
+        jobs.spawn_light(telegram.notify_submission, sub.id)
     return sub
 
 
