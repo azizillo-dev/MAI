@@ -127,6 +127,17 @@ class AuthRepository {
         return Me.fromJson(r.data!);
       });
 
+  /// Botni ochadigan bir necha daqiqalik havola: foydalanuvchi START bosgach akkaunt ulanadi
+  Future<Uri> telegramLink() => guard(() async {
+        final r = await _dio.post<Map<String, dynamic>>('/me/telegram/link');
+        return Uri.parse(r.data!['url'] as String);
+      });
+
+  Future<Me> unlinkTelegram() => guard(() async {
+        final r = await _dio.delete<Map<String, dynamic>>('/me/telegram');
+        return Me.fromJson(r.data!);
+      });
+
   Future<void> logout() => guard(() => _dio.post<void>('/auth/logout'));
 
   /// Akkaunt va unga bog'liq barcha ma'lumotlar serverdan butunlay o'chiriladi

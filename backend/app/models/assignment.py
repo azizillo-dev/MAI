@@ -70,6 +70,8 @@ class Assignment(UUIDPk, Timestamps, Base):
     # Kechikkan ish uchun jarima foizi (0 = jarima yo'q)
     late_penalty_percent: Mapped[int] = mapped_column(Integer, default=0)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # "Muddat yaqin" eslatmasi yuborilgan vaqt (bir marta yuboriladi)
+    due_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     group: Mapped[Group] = relationship(lazy="selectin")
     book: Mapped[Book | None] = relationship(lazy="selectin")

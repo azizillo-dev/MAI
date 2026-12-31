@@ -267,6 +267,7 @@ class _InviteCardState extends ConsumerState<_InviteCard> {
       '3) Kod: ${g.joinCode}\n'
       '    Parol: ${g.passwordPretty}\n\n'
       'Yoki shu havolani bosing:\n${g.inviteUrl}\n\n'
+      '${g.telegramInviteUrl == null ? '' : 'Ilovasiz, Telegram orqali:\n${g.telegramInviteUrl}\n\n'}'
       'So\'rovingizni ustoz tasdiqlagach guruhga kirasiz.';
 
   Future<void> _share() async {

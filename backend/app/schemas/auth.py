@@ -83,6 +83,9 @@ class MeOut(Schema):
     avatar_url: str | None = None
     student: StudentInfo | None = None
     teacher: TeacherInfo | None = None
+    # Bot sozlanmagan bo'lsa ilova "Telegram'ni ulash" tugmasini ko'rsatmaydi
+    telegram_available: bool = False
+    telegram_linked: bool = False
     # Ilova qaysi ekranga yo'naltirishi kerak: teacher_onboarding | home
     next_step: str
 

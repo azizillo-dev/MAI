@@ -3,7 +3,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, String, Text, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, Timestamps, UUIDPk
@@ -30,6 +30,10 @@ class User(UUIDPk, Timestamps, Base):
     locale: Mapped[str] = mapped_column(String(8), default="uz")
     avatar_key: Mapped[str | None] = mapped_column(String(128))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Bildirishnomalar boradigan Telegram suhbati (bot orqali ulanadi)
+    telegram_chat_id: Mapped[int | None] = mapped_column(BigInteger, unique=True, index=True)
+    # /stop bosilsa yoki bot bloklansa False: xabar bormaydi, lekin mini app'ga kirish saqlanadi
+    telegram_notify: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Birga-bir: JOIN bilan bitta so'rovda yuklanadi (har bir so'rovdagi auth uchun muhim)

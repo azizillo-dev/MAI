@@ -78,6 +78,7 @@ chat faqat o'z ustozi bilan, birinchi ochilishda xavfsizlik eslatmasi chiqadi, b
 | Photos | Ha | Ha | App functionality (avatar, ish rasmlari) |
 | Files and docs | Ha | Ha | App functionality (PDF kitob, vazifa) |
 | Other in-app messages | Ha | Ha | App functionality (chat, murojaat) |
+| User IDs (Telegram suhbat raqami) | Ha | Ha (faqat bot ulansa) | App functionality (bildirishnoma) |
 | Other user-generated content | Ha | Yo'q | App functionality (javoblar, baholar) |
 
 "Shared" ustuni — **Yo'q**. OpenAI va Google (Gemini) ma'lumotni bizning nomimizdan qayta ishlaydi (service provider),
